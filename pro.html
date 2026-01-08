@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Climate Crop Advisory - ML Enhanced</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #e0f7fa, #f8bbd0);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 20px auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      padding: 25px;
+    }
+    h1 {
+      text-align: center;
+      color: #2e7d32;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #555;
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+    .mode-selector {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+    .mode-btn {
+      padding: 10px 20px;
+      border: 2px solid #2e7d32;
+      background: white;
+      color: #2e7d32;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .mode-btn.active {
+      background: #2e7d32;
+      color: white;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    input, select {
+      padding: 12px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    button {
+      background: #2e7d32;
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #1b5e20;
+    }
+    #result {
+      margin-top: 25px;
+      padding: 20px;
+      background: #f1f8e9;
+      border-radius: 12px;
+      display: none;
+    }
+    .advice-section {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      border-left: 4px solid #2e7d32;
+    }
+    .advice-section h3 {
+      color: #2e7d32;
+      margin-bottom: 10px;
+    }
+    .crop-stage {
+      background: #e3f2fd;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .fertilizer-schedule {
+      background: #fff3e0;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .forecast-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    .forecast-table th,
+    .forecast-table td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    .forecast-table th {
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-weight: 600;
+    }
+    .forecast-table tbody tr:hover {
+      background: #f5f5f5;
+    }
+    .weather-icon {
+      font-size: 24px;
+    }
+    .location-header {
+      background: #e8f5e9;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    .location-header strong {
+      color: #2e7d32;
+    }
+    .current-weather {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 2px solid #e8f5e9;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+    .status-favorable {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .status-warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+    .ml-prediction {
+      background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0;
+    }
+    .confidence-bar {
+      height: 20px;
+      background: #c8e6c9;
+      border-radius: 10px;
+      margin: 5px 0;
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%;
+      background: #2e7d32;
+      transition: width 0.5s;
+    }
+    .loading {
+      text-align: center;
+      color: #555;
+    }
+    .soil-info {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .warning {
+      background: #fff3cd;
+      border-left: 4px solid #ff9800;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .success {
+      background: #d4edda;
+      border-left: 4px solid #28a745;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌱 Climate Crop Advisory</h1>
+    <p class="subtitle">AI-Powered ML Farming Advice for Indian Farmers</p>
+
+    <div class="mode-selector">
+      <button class="mode-btn active" onclick="setMode('new')">New Crop Planning</button>
+      <button class="mode-btn" onclick="setMode('existing')">Existing Crop Management</button>
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="locationInput" placeholder="Enter location (e.g., Nashik, India)" />
+      
+      <div id="newCropInputs">
+        <select id="cropSelect">
+          <option value="">Select crop to plant</option>
+          <option value="rice">Rice</option>
+          <option value="wheat">Wheat</option>
+          <option value="maize">Maize</option>
+          <option value="cotton">Cotton</option>
+          <option value="sugarcane">Sugarcane</option>
+          <option value="groundnut">Groundnut</option>
+          <option value="pigeonpea">Pigeon Pea (Arhar)</option>
+          <option value="millets">Millets (Bajra/Jowar)</option>
+          <option value="potato">Potato</option>
+          <option value="mustard">Mustard</option>
+        </select>
+      </div>
+
+      <div id="existingCropInputs" class="hidden">
+        <select id="existingCropSelect">
+          <option value="">Select your planted crop</option>
+          <option value="rice">Rice</option>
+          <option value="wheat">Wheat</option>
+          <option value="maize">Maize</option>
+          <option value="cotton">Cotton</option>
+          <option value="sugarcane">Sugarcane</option>
+          <option value="groundnut">Groundnut</option>
+          <option value="pigeonpea">Pigeon Pea (Arhar)</option>
+          <option value="millets">Millets (Bajra/Jowar)</option>
+          <option value="potato">Potato</option>
+          <option value="mustard">Mustard</option>
+        </select>
+        <input type="number" id="daysPlanted" placeholder="Days since planting" min="0" />
+      </div>
+
+      <div>
+        <select id="soilSelect">
+          <option value="">Select your soil type</option>
+          <option value="black">Black (Regur) – Moisture-retentive</option>
+          <option value="red">Red – Well-drained, low fertility</option>
+          <option value="alluvial">Alluvial – Fertile (North/East)</option>
+          <option value="sandy">Sandy – Drains fast</option>
+          <option value="loamy">Loamy – Balanced</option>
+        </select>
+        <div class="soil-info">Not sure? Black = cotton belt; Red = Southern hills; Alluvial = Indo-Gangetic plains</div>
+      </div>
+      
+      <button onclick="getAdvice()">Get ML-Powered Advice</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const WEATHER_API_KEY = '8ba0c121b5e8cafa884f07ef721561aa'; // Replace with your API key
+    let currentMode = 'new';
+
+    // Comprehensive crop database
+    const CROP_DATABASE = {
+      rice: {
+        name: "Rice",
+        duration: 120,
+        stages: [
+          { name: "Nursery", days: 30, water: "high", fertilizer: "DAP" },
+          { name: "Vegetative", days: 40, water: "high", fertilizer: "Urea" },
+          { name: "Reproductive", days: 30, water: "medium", fertilizer: "Potash" },
+          { name: "Maturity", days: 20, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 20, temp_max: 35,
+        rain_ideal: 150, rain_tolerance: 50,
+        soils: ['alluvial', 'black', 'loamy'],
+        season: 'kharif',
+        fertilizers: {
+          basal: "DAP 50 kg/acre + Urea 25 kg/acre",
+          tillering: "Urea 50 kg/acre (25-30 days)",
+          panicle: "Urea 25 kg/acre + Potash 25 kg/acre (50-60 days)"
+        }
+      },
+      wheat: {
+        name: "Wheat",
+        duration: 120,
+        stages: [
+          { name: "Germination", days: 10, water: "medium", fertilizer: "DAP" },
+          { name: "Tillering", days: 30, water: "medium", fertilizer: "Urea" },
+          { name: "Flowering", days: 40, water: "high", fertilizer: "Urea" },
+          { name: "Grain filling", days: 40, water: "low", fertilizer: "Potash" }
+        ],
+        temp_min: 10, temp_max: 25,
+        rain_ideal: 50, rain_tolerance: 30,
+        soils: ['alluvial', 'loamy', 'black'],
+        season: 'rabi',
+        fertilizers: {
+          basal: "DAP 60 kg/acre + Potash 20 kg/acre",
+          tillering: "Urea 40 kg/acre (20-25 days)",
+          flowering: "Urea 30 kg/acre (40-45 days)"
+        }
+      },
+      maize: {
+        name: "Maize",
+        duration: 90,
+        stages: [
+          { name: "Germination", days: 10, water: "medium", fertilizer: "DAP" },
+          { name: "Vegetative", days: 40, water: "high", fertilizer: "Urea" },
+          { name: "Tasseling", days: 20, water: "high", fertilizer: "Potash" },
+          { name: "Maturity", days: 20, water: "medium", fertilizer: "none" }
+        ],
+        temp_min: 18, temp_max: 35,
+        rain_ideal: 60, rain_tolerance: 40,
+        soils: ['alluvial', 'red', 'loamy'],
+        season: 'both',
+        fertilizers: {
+          basal: "DAP 50 kg/acre + Potash 25 kg/acre",
+          vegetative: "Urea 60 kg/acre (30-35 days)",
+          tasseling: "Urea 30 kg/acre (50-55 days)"
+        }
+      },
+      cotton: {
+        name: "Cotton",
+        duration: 150,
+        stages: [
+          { name: "Germination", days: 15, water: "low", fertilizer: "DAP" },
+          { name: "Vegetative", days: 60, water: "medium", fertilizer: "Urea" },
+          { name: "Flowering", days: 45, water: "high", fertilizer: "Potash" },
+          { name: "Boll Development", days: 30, water: "medium", fertilizer: "none" }
+        ],
+        temp_min: 21, temp_max: 35,
+        rain_ideal: 75, rain_tolerance: 50,
+        soils: ['black', 'red'],
+        season: 'kharif',
+        fertilizers: {
+          basal: "DAP 40 kg/acre + Potash 20 kg/acre",
+          squaring: "Urea 50 kg/acre (30-35 days)",
+          flowering: "Urea 30 kg/acre + Potash 20 kg/acre (60-70 days)"
+        }
+      },
+      sugarcane: {
+        name: "Sugarcane",
+        duration: 300,
+        stages: [
+          { name: "Germination", days: 30, water: "high", fertilizer: "DAP" },
+          { name: "Tillering", days: 90, water: "high", fertilizer: "Urea" },
+          { name: "Grand Growth", days: 120, water: "high", fertilizer: "Potash" },
+          { name: "Maturity", days: 60, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 20, temp_max: 35,
+        rain_ideal: 150, rain_tolerance: 100,
+        soils: ['alluvial', 'black', 'loamy'],
+        season: 'both',
+        fertilizers: {
+          basal: "DAP 80 kg/acre + Potash 40 kg/acre",
+          tillering: "Urea 100 kg/acre (45-60 days)",
+          grand_growth: "Urea 80 kg/acre + Potash 40 kg/acre (120-150 days)"
+        }
+      },
+      groundnut: {
+        name: "Groundnut",
+        duration: 110,
+        stages: [
+          { name: "Germination", days: 10, water: "medium", fertilizer: "DAP" },
+          { name: "Vegetative", days: 30, water: "medium", fertilizer: "Urea" },
+          { name: "Flowering & Pegging", days: 40, water: "high", fertilizer: "Gypsum" },
+          { name: "Pod Development", days: 30, water: "medium", fertilizer: "Potash" }
+        ],
+        temp_min: 20, temp_max: 30,
+        rain_ideal: 50, rain_tolerance: 30,
+        soils: ['sandy', 'red', 'loamy'],
+        season: 'kharif',
+        fertilizers: {
+          basal: "DAP 50 kg/acre + Gypsum 100 kg/acre",
+          flowering: "Potash 25 kg/acre (35-40 days)"
+        }
+      },
+      pigeonpea: {
+        name: "Pigeon Pea",
+        duration: 150,
+        stages: [
+          { name: "Germination", days: 15, water: "low", fertilizer: "DAP" },
+          { name: "Vegetative", days: 60, water: "medium", fertilizer: "none" },
+          { name: "Flowering", days: 45, water: "medium", fertilizer: "Potash" },
+          { name: "Pod Development", days: 30, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 20, temp_max: 35,
+        rain_ideal: 60, rain_tolerance: 40,
+        soils: ['red', 'black', 'loamy'],
+        season: 'kharif',
+        fertilizers: {
+          basal: "DAP 40 kg/acre",
+          flowering: "Potash 20 kg/acre (60-70 days)"
+        }
+      },
+      millets: {
+        name: "Millets",
+        duration: 75,
+        stages: [
+          { name: "Germination", days: 7, water: "low", fertilizer: "DAP" },
+          { name: "Vegetative", days: 30, water: "low", fertilizer: "Urea" },
+          { name: "Flowering", days: 20, water: "medium", fertilizer: "none" },
+          { name: "Grain Filling", days: 18, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 25, temp_max: 40,
+        rain_ideal: 30, rain_tolerance: 20,
+        soils: ['red', 'sandy', 'loamy'],
+        season: 'kharif',
+        fertilizers: {
+          basal: "DAP 30 kg/acre",
+          vegetative: "Urea 30 kg/acre (20-25 days)"
+        }
+      },
+      potato: {
+        name: "Potato",
+        duration: 90,
+        stages: [
+          { name: "Planting", days: 10, water: "medium", fertilizer: "DAP" },
+          { name: "Vegetative", days: 40, water: "high", fertilizer: "Urea" },
+          { name: "Tuber Formation", days: 30, water: "high", fertilizer: "Potash" },
+          { name: "Maturity", days: 10, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 15, temp_max: 25,
+        rain_ideal: 40, rain_tolerance: 25,
+        soils: ['loamy', 'sandy', 'alluvial'],
+        season: 'rabi',
+        fertilizers: {
+          basal: "DAP 70 kg/acre + Potash 50 kg/acre",
+          earthing: "Urea 60 kg/acre (25-30 days)",
+          tuber: "Potash 30 kg/acre (45-50 days)"
+        }
+      },
+      mustard: {
+        name: "Mustard",
+        duration: 100,
+        stages: [
+          { name: "Germination", days: 10, water: "low", fertilizer: "DAP" },
+          { name: "Vegetative", days: 30, water: "medium", fertilizer: "Urea" },
+          { name: "Flowering", days: 35, water: "medium", fertilizer: "Potash" },
+          { name: "Pod Development", days: 25, water: "low", fertilizer: "none" }
+        ],
+        temp_min: 10, temp_max: 28,
+        rain_ideal: 40, rain_tolerance: 25,
+        soils: ['alluvial', 'loamy', 'red'],
+        season: 'rabi',
+        fertilizers: {
+          basal: "DAP 50 kg/acre + Potash 20 kg/acre",
+          vegetative: "Urea 40 kg/acre (25-30 days)",
+          flowering: "Urea 20 kg/acre (45-50 days)"
+        }
+      }
+    };
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      if (mode === 'new') {
+        document.getElementById('newCropInputs').classList.remove('hidden');
+        document.getElementById('existingCropInputs').classList.add('hidden');
+      } else {
+        document.getElementById('newCropInputs').classList.add('hidden');
+        document.getElementById('existingCropInputs').classList.remove('hidden');
+      }
+      document.getElementById('result').style.display = 'none';
+    }
+
+    function getCurrentStage(cropData, daysPassed) {
+      let cumulativeDays = 0;
+      for (let i = 0; i < cropData.stages.length; i++) {
+        cumulativeDays += cropData.stages[i].days;
+        if (daysPassed <= cumulativeDays) {
+          return {
+            index: i,
+            stage: cropData.stages[i],
+            daysInStage: daysPassed - (cumulativeDays - cropData.stages[i].days),
+            daysRemaining: cropData.duration - daysPassed
+          };
+        }
+      }
+      return null;
+    }
+
+    function mlPredictSuitability(cropData, temp, rainfall, soilType) {
+      let score = 0;
+      let factors = [];
+
+      // Temperature suitability (40% weight)
+      const tempScore = 1 - Math.abs(temp - (cropData.temp_min + cropData.temp_max) / 2) / 20;
+      const tempSuit = Math.max(0, Math.min(1, tempScore)) * 0.4;
+      score += tempSuit;
+      if (tempSuit > 0.25) factors.push(`✓ Temperature favorable (${temp.toFixed(1)}°C)`);
+      else factors.push(`⚠ Temperature suboptimal (${temp.toFixed(1)}°C)`);
+
+      // Rainfall suitability (40% weight)
+      const rainDiff = Math.abs(rainfall - cropData.rain_ideal);
+      const rainScore = 1 - (rainDiff / cropData.rain_tolerance);
+      const rainSuit = Math.max(0, Math.min(1, rainScore)) * 0.4;
+      score += rainSuit;
+      if (rainSuit > 0.25) factors.push(`✓ Rainfall adequate (${rainfall.toFixed(1)}mm expected)`);
+      else factors.push(`⚠ Rainfall ${rainfall < cropData.rain_ideal ? 'low' : 'high'} (${rainfall.toFixed(1)}mm)`);
+
+      // Soil suitability (20% weight)
+      const soilSuit = cropData.soils.includes(soilType) ? 0.2 : 0;
+      score += soilSuit;
+      if (soilSuit > 0) factors.push(`✓ Soil type suitable`);
+      else factors.push(`⚠ Soil type not ideal`);
+
+      return {
+        score: Math.min(1, score),
+        confidence: Math.round(score * 100),
+        factors: factors,
+        recommendation: score > 0.7 ? 'Highly Suitable' : score > 0.5 ? 'Suitable' : score > 0.3 ? 'Moderately Suitable' : 'Not Recommended'
+      };
+    }
+
+    function formatDate(timestamp) {
+      const date = new Date(timestamp * 1000);
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return `${days[date.getDay()]} ${date.getDate()}`;
+    }
+
+    function getWeatherIcon(weatherCode, description) {
+      const desc = description.toLowerCase();
+      if (desc.includes('rain') || desc.includes('drizzle')) return '🌧️';
+      if (desc.includes('cloud')) return '☁️';
+      if (desc.includes('clear')) return '☀️';
+      if (desc.includes('storm') || desc.includes('thunder')) return '⛈️';
+      if (desc.includes('snow')) return '❄️';
+      if (desc.includes('mist') || desc.includes('fog')) return '🌫️';
+      return '⛅';
+    }
+
+    function getWeatherDescription(weatherData) {
+      return weatherData.weather[0].description.split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+    }
+
+    async function getAdvice() {
+      const location = document.getElementById('locationInput').value.trim();
+      const soilType = document.getElementById('soilSelect').value;
+      
+      let cropKey, daysPassed = 0;
+      if (currentMode === 'new') {
+        cropKey = document.getElementById('cropSelect').value;
+      } else {
+        cropKey = document.getElementById('existingCropSelect').value;
+        daysPassed = parseInt(document.getElementById('daysPlanted').value) || 0;
+      }
+
+      if (!location || !soilType || !cropKey) {
+        alert('Please fill all required fields.');
+        return;
+      }
+
+      if (!WEATHER_API_KEY || WEATHER_API_KEY === 'YOUR_OPENWEATHERMAP_API_KEY') {
+        alert('Please add your OpenWeatherMap API key in the code.');
+        return;
+      }
+
+      const resultDiv = document.getElementById('result');
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = '<div class="loading">🔄 Fetching real-time weather data...</div>';
+
+      try {
+        // Geocoding to get coordinates
+        const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(location)}&limit=1&appid=${WEATHER_API_KEY}`;
+        const geoResponse = await fetch(geoUrl);
+        if (!geoResponse.ok) throw new Error('Location not found');
+        const geoData = await geoResponse.json();
+        if (geoData.length === 0) throw new Error('Location not found');
+
+        const { lat, lon, name, country } = geoData[0];
+
+        // Current weather
+        const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${WEATHER_API_KEY}`;
+        const weatherResponse = await fetch(weatherUrl);
+        if (!weatherResponse.ok) throw new Error('Weather data unavailable');
+        const currentWeather = await weatherResponse.json();
+
+        // 5-day forecast
+        const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${WEATHER_API_KEY}`;
+        const forecastResponse = await fetch(forecastUrl);
+        if (!forecastResponse.ok) throw new Error('Forecast data unavailable');
+        const forecastData = await forecastResponse.json();
+
+        // Process forecast data - group by day
+        const dailyForecasts = {};
+        forecastData.list.forEach(item => {
+          const date = new Date(item.dt * 1000).toDateString();
+          if (!dailyForecasts[date]) {
+            dailyForecasts[date] = {
+              dt: item.dt,
+              temps: [],
+              weather: item.weather[0],
+              rain: 0,
+              pop: 0
+            };
+          }
+          dailyForecasts[date].temps.push(item.main.temp);
+          dailyForecasts[date].rain += item.rain?.['3h'] || 0;
+          dailyForecasts[date].pop = Math.max(dailyForecasts[date].pop, item.pop);
+        });
+
+        const forecastArray = Object.values(dailyForecasts).slice(0, 5);
+        const avgRainfall = forecastArray.reduce((sum, day) => sum + day.rain, 0) / forecastArray.length;
+
+        // ML Prediction
+        const cropData = CROP_DATABASE[cropKey];
+        const temp = currentWeather.main.temp;
+        const humidity = currentWeather.main.humidity;
+        const prediction = mlPredictSuitability(cropData, temp, avgRainfall, soilType);
+
+        // Build output HTML matching your image format
+        let html = '';
+
+        // Location Header
+        html += '<div class="location-header">';
+        html += `<strong>Location:</strong> ${name}${country ? ', ' + country : ''} | `;
+        html += `<strong>Soil:</strong> ${document.getElementById('soilSelect').selectedOptions[0].text}`;
+        html += '</div>';
+
+        // Current Weather
+        html += '<div class="current-weather">';
+        html += `<strong>Current:</strong> ${getWeatherDescription(currentWeather)}, `;
+        html += `${temp.toFixed(1)}°C, Humidity: ${humidity}%`;
+        
+        if (prediction.score > 0.6) {
+          html += '<div class="status-badge status-favorable">✓ Current conditions are generally favorable. Monitor daily forecast.</div>';
+        } else {
+          html += '<div class="status-badge status-warning">⚠ Current conditions need monitoring. Check recommendations below.</div>';
+        }
+        html += '</div>';
+
+        // 5-Day Forecast Table
+        html += '<div class="advice-section">';
+        html += '<h3 style="color: #2e7d32; margin-bottom: 15px;">5-Day Forecast</h3>';
+        html += '<table class="forecast-table">';
+        html += '<thead><tr>';
+        html += '<th>Date</th>';
+        html += '<th>Weather</th>';
+        html += '<th>Temp (°C)</th>';
+        html += '<th>Rain Chance</th>';
+        html += '</tr></thead><tbody>';
+
+        forecastArray.forEach(day => {
+          const maxTemp = Math.max(...day.temps);
+          const minTemp = Math.min(...day.temps);
+          const rainChance = Math.round(day.pop * 100);
+          
+          html += '<tr>';
+          html += `<td>${formatDate(day.dt)}</td>`;
+          html += `<td><span class="weather-icon">${getWeatherIcon(day.weather.id, day.weather.description)}</span></td>`;
+          html += `<td>${Math.round(maxTemp)}° / ${Math.round(minTemp)}°</td>`;
+          html += `<td>${rainChance}%</td>`;
+          html += '</tr>';
+        });
+
+        html += '</tbody></table></div>';
+
+        // ML Prediction Section
+        html += '<div class="ml-prediction">';
+        html += `<h3>🤖 Smart Crop Suggestion:</h3>`;
+        
+        // Get top 3 alternatives
+        const alternatives = [];
+        for (const [key, crop] of Object.entries(CROP_DATABASE)) {
+          const pred = mlPredictSuitability(crop, temp, avgRainfall, soilType);
+          alternatives.push({ key, crop, prediction: pred });
+        }
+        alternatives.sort((a, b) => b.prediction.score - a.prediction.score);
+
+        alternatives.slice(0, 3).forEach((alt, i) => {
+          html += `<div style="margin: 12px 0;"><strong>${i + 1}. ${alt.crop.name}</strong><br>`;
+          alt.prediction.factors.forEach(factor => {
+            html += `→ ${factor}<br>`;
+          });
+          html += '</div>';
+        });
+        html += '</div>';
+
+        // Existing crop management
+        if (currentMode === 'existing') {
+          const stageInfo = getCurrentStage(cropData, daysPassed);
+          if (stageInfo) {
+            html += '<div class="crop-stage">';
+            html += `<h3>📅 Current Growth Stage (Day ${daysPassed} of ${cropData.duration})</h3>`;
+            html += `<p><strong>Stage:</strong> ${stageInfo.stage.name}</p>`;
+            html += `<p><strong>Progress:</strong> Day ${stageInfo.daysInStage} of ${stageInfo.stage.days} in this stage</p>`;
+            html += `<p><strong>Days until harvest:</strong> ${stageInfo.daysRemaining}</p>`;
+            html += `<p><strong>Water requirement:</strong> ${stageInfo.stage.water.toUpperCase()}</p>`;
+            html += '</div>';
+
+            html += '<div class="fertilizer-schedule">';
+            html += '<h3>💊 Immediate Fertilizer Action</h3>';
+            html += `<p><strong>Current stage fertilizer:</strong> ${stageInfo.stage.fertilizer}</p>`;
+            html += '<p><strong>Complete schedule:</strong></p><ul>';
+            Object.entries(cropData.fertilizers).forEach(([timing, fert]) => {
+              html += `<li><strong>${timing.charAt(0).toUpperCase() + timing.slice(1)}:</strong> ${fert}</li>`;
+            });
+            html += '</ul></div>';
+          }
+        } else {
+          // New crop information
+          html += '<div class="advice-section">';
+          html += `<h3>📊 ${cropData.name} Crop Information</h3>`;
+          html += `<p><strong>Total Duration:</strong> ${cropData.duration} days</p>`;
+          html += `<p><strong>Season:</strong> ${cropData.season === 'kharif' ? 'Kharif (Monsoon)' : cropData.season === 'rabi' ? 'Rabi (Winter)' : 'Both seasons'}</p>`;
+          html += `<p><strong>Ideal Temperature:</strong> ${cropData.temp_min}°C - ${cropData.temp_max}°C</p>`;
+          html += `<p><strong>Rainfall Requirement:</strong> ~${cropData.rain_ideal}mm per week</p>`;
+          html += '</div>';
+
+          html += '<div class="fertilizer-schedule">';
+          html += '<h3>💊 Complete Fertilizer Schedule</h3>';
+          Object.entries(cropData.fertilizers).forEach(([timing, fert]) => {
+            html += `<p><strong>${timing.charAt(0).toUpperCase() + timing.slice(1)}:</strong> ${fert}</p>`;
+          });
+          html += '</div>';
+
+          html += '<div class="advice-section">';
+          html += '<h3>🌱 Growth Stages Timeline</h3>';
+          let cumDays = 0;
+          cropData.stages.forEach((stage, i) => {
+            cumDays += stage.days;
+            html += `<p><strong>${i + 1}. ${stage.name}</strong> (Days ${cumDays - stage.days + 1}-${cumDays})</p>`;
+            html += `<p style="margin-left: 20px; color: #666;">Water: ${stage.water} | Fertilizer: ${stage.fertilizer}</p>`;
+          });
+          html += '</div>';
+        }
+
+        resultDiv.innerHTML = html;
+
+      } catch (error) {
+        console.error('Error:', error);
+        resultDiv.innerHTML = `<div class="warning">❌ Error: ${error.message}<br><br>Please check:<br>1. Your API key is valid<br>2. Location name is correct<br>3. Internet connection is active</div>`;
+      }
+    }
+
+    document.getElementById('locationInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') getAdvice();
+    });
+  </script>
+</body>
+</html>
